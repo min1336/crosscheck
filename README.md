@@ -93,6 +93,12 @@ network. That gives three properties that matter to a reviewer:
 The Rovo agent's prompt is explicit about this: report only what the tool returned, and
 say the evidence is incomplete when a warning is present.
 
+## Demo
+
+A 90-second demo recorded on the live site — including the write-back and the second audit
+that refuses to duplicate it: `docs/video/crosscheck-demo.mp4` (captions in
+`docs/video/crosscheck-demo.srt`).
+
 ## Install
 
 Requires the Forge CLI and a free Atlassian Cloud developer site.

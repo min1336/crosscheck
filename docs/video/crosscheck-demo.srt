@@ -1,0 +1,27 @@
+1
+00:00:00,000 --> 00:00:12,444
+This ticket says it is blocked by KAN-2. KAN-2 is done. Jira shows both facts on the same screen, and nothing in the product compares them. Re-reading your own dependency links is nobody's job.
+
+2
+00:00:12,444 --> 00:00:25,896
+Crosscheck reads what a work item claims, and what the Teamwork Graph shows: dependency status, merged pull requests, who is assigned, what the goal committed to. Where the two disagree, it says so, with both citations.
+
+3
+00:00:25,896 --> 00:00:38,892
+Here, a comment says Sara owns this. The graph says the assignee is someone else. Claim, fact, and the smallest fix. Findings are capped at three, because three get fixed and twelve get ignored.
+
+4
+00:00:38,892 --> 00:00:52,608
+Post the findings, and the comment lands on the item with a check id. Run it again: the same finding is marked already posted, and nothing is duplicated. That is the difference between a tool a team keeps installed and one they mute in a week.
+
+5
+00:00:52,608 --> 00:01:05,316
+The judgement is code, not a model. One hundred and twenty tests, no dependencies, no network. The core has no imports at all, and the panel, the agent and the MCP tools all call the same engine.
+
+6
+00:01:05,316 --> 00:01:16,848
+And when the graph returns nothing, because the item is not indexed yet or a scope was not granted, it says the evidence is incomplete. It never reports a clean item it could not read.
+
+7
+00:01:16,848 --> 00:01:30,276
+One engine, four ways in: the issue panel, a Rovo agent, an MCP server for your own coding agent, and a skill other agents can call. Crosscheck: every claim your team makes, checked against the work itself.
