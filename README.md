@@ -96,8 +96,8 @@ say the evidence is incomplete when a warning is present.
 ## Demo
 
 A 90-second demo recorded on the live site — including the write-back and the second audit
-that refuses to duplicate it: `docs/video/crosscheck-demo.mp4` (captions in
-`docs/video/crosscheck-demo.srt`).
+that refuses to duplicate it: https://youtu.be/J0lHJqPbWqk (`docs/video/crosscheck-demo.mp4`,
+captions in `docs/video/crosscheck-demo.srt`).
 
 ## Install
 
@@ -117,7 +117,7 @@ Then in the developer console (`developer.atlassian.com/console/myapps`) → Dis
 Then open the **Crosscheck** panel from the issue view (앱 작업 보기 → Crosscheck), or open
 **Rovo → Agents → Crosscheck Auditor**, or call the MCP tools from a client.
 
-The app is already deployed for judging: the installation link is in `SUBMISSION.md`, and
+The app is already deployed for judging: the signed installation link is in `INSTALL.md`, and
 `RUNBOOK.ko.md` records exactly what was done, in order, including the two places where the
 platform disagreed with its own documentation.
 

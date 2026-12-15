@@ -44,7 +44,7 @@ ticket.
 - Installation link for judges: https://developer.atlassian.com/console/install/25b92c11-2609-446f-88cd-9c6933d6acff?signature=…&product=jira
   (full signed URL in `SHARE_LINK.txt`; it installs on any Jira site where the person is an
   admin, free developer sites included)
-- Demo video (under 5 minutes, public YouTube): `<YOUTUBE URL>`
+- Demo video (1:31, public YouTube): https://youtu.be/J0lHJqPbWqk
 - Source: https://github.com/min1336/crosscheck (MIT)
 - Live reference site the screenshots come from: `aldursjrnf123.atlassian.net` (app v2.5.0,
   production)
