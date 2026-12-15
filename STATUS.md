@@ -10,6 +10,7 @@
 | 자격 확인 3항목 | 만 18세 이상 · 적격 관할지역 · Atlassian/Devpost 비직원 — 모두 체크·저장 |
 | 약관 동의 | Official Rules + Devpost Terms of Service 동의 후 제출 |
 | 썸네일 | 커버 이미지 업로드 완료(공개 og:image로 확인) |
+| 제출 확인 화면 | `docs/devpost-submitted.png` |
 
 ## 끝난 것
 
