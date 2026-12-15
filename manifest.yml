@@ -1,0 +1,137 @@
+modules:
+  # Rovo agent: the teammate a team can @-mention in Rovo Studio or Jira.
+  rovo:agent:
+    - key: crosscheck-agent
+      name: Crosscheck Auditor
+      description: Finds where a team's work items contradict the Teamwork Graph, and
+        says what to fix.
+      prompt: resource:agent-prompt;agent.md
+      conversationStarters:
+        - What contradicts itself in my open work?
+        - Audit PROJ-123
+        - Which blockers are already done?
+      actions:
+        - audit-work-item
+        - audit-my-work
+      skills:
+        - crosscheck-audit-skill
+
+  # Rovo skill: the audit procedure packaged so other Rovo agents can invoke it.
+  rovo:skill:
+    - key: crosscheck-audit-skill
+      source:
+        dir: skills/crosscheck-auditor
+      dependencies:
+        tools:
+          - audit-work-item
+          - audit-my-work
+          - post-finding-comment
+
+  # Rovo MCP: the same judgement as tools for MCP clients — Rovo Studio custom agents,
+  # and third-party clients such as Claude Code (see skills/crosscheck-auditor/SKILL.md).
+  rovo:mcp:
+    - key: crosscheck-mcp
+      name: Crosscheck MCP
+      tools:
+        - audit-work-item
+        - audit-my-work
+        - post-finding-comment
+
+  action:
+    - key: audit-work-item
+      name: Audit a work item
+      function: auditWorkItem
+      actionVerb: GET
+      description: >
+        Audits one Jira work item for contradictions between what it says and what the
+        Teamwork Graph shows (blocker status, merged PRs, assignee, goal dates). Returns
+        ranked findings, each with the claim, the contradicting fact and the fix. Read-only.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example PROJ-123.
+
+    - key: audit-my-work
+      name: Audit my open work
+      function: auditMyWork
+      actionVerb: GET
+      description: >
+        Audits the work items assigned to the person asking and reports which of
+        them contradict themselves. Use it for "what is wrong in my open work"
+        or "what should I clean up before standup". Read-only.
+      inputs:
+        limit:
+          title: How many items
+          type: number
+          required: false
+          description: Maximum number of assigned items to audit, 1 to 20. Defaults to 8.
+
+    - key: post-finding-comment
+      name: Post findings to a work item
+      function: postFindingComment
+      actionVerb: UPDATE
+      description: >
+        Writes the current findings onto the work item as a comment, one block
+        per finding, each carrying a check id so the same finding is never
+        posted twice. Use it only when the user asks to record the findings on
+        the item.
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: true
+          description: The Jira work item key, for example PROJ-123.
+        dryRun:
+          title: Preview only
+          type: boolean
+          required: false
+          description: When true, returns the comment that would be posted without posting
+            it.
+
+  function:
+    - key: auditWorkItem
+      handler: index.auditWorkItem
+    - key: auditMyWork
+      handler: index.auditMyWork
+    - key: postFindingComment
+      handler: index.postFindingComment
+
+resources:
+  - key: agent-prompt
+    path: prompts
+
+permissions:
+  scopes:
+    # Jira REST: read the item, write the comment.
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    # Teamwork Graph: one scope per object type actually queried, nothing wider.
+    # A missing scope returns an empty result rather than an error, so the audit is
+    # designed to report "not granted" through absence of evidence, not a crash.
+    - read:graph:issue:jira
+    - read:graph:issue-status:jira
+    - read:graph:issue-comment:jira
+    - read:graph:project:jira
+    - read:graph:user:atlassian
+    - read:graph:goal:atlassian
+    # ExternalPullRequest: the merged-pull-request signal behind shipped_but_open.
+    # Without this scope the development-artifact query returns empty rows (a missing
+    # scope is not an error), so the rule would silently never fire on a real site.
+    - read:graph:pull-request:external
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  rovo:
+    tag: crosschk
+    description: Find where a team's work items contradict the Teamwork Graph, and fix them.
+    keywords:
+      - contradictions
+      - stale-blockers
+      - context-audit
+  id: ari:cloud:ecosystem::app/25b92c11-2609-446f-88cd-9c6933d6acff
