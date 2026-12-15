@@ -180,8 +180,13 @@ def check_modules(manifest: dict, root: Path, problems: Problems) -> None:
             problems.add(f"function '{key}' handler '{handler}': no {file_part}.js found")
             continue
         source = resolved.read_text(encoding="utf-8")
-        pattern = rf"export\s+(?:async\s+)?(?:function|const)\s+{re.escape(export)}\b"
-        if not re.search(pattern, source):
+        patterns = [
+            rf"export\s+(?:async\s+)?(?:function|const|let|var)\s+{re.escape(export)}\b",
+            # `export { x }` and `export { x } from './y.js'` are both valid ESM exports; a
+            # re-export is exactly how the panel resolver stays out of a circular import.
+            rf"export\s*\{{[^}}]*\b{re.escape(export)}\b[^}}]*\}}",
+        ]
+        if not any(re.search(pattern, source) for pattern in patterns):
             problems.add(f"function '{key}': '{resolved.name}' does not export '{export}'")
 
     for mcp in modules.get("rovo:mcp") or []:

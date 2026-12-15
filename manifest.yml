@@ -37,6 +37,20 @@ modules:
         - audit-my-work
         - post-finding-comment
 
+  # The surface a judge meets first: the panel sits in the issue view, next to the status
+  # field the finding is about. Same engine, same citations, no chat box in between.
+  jira:issuePanel:
+    - key: crosscheck-issue-panel
+      title: Crosscheck
+      icon: https://raw.githubusercontent.com/min1336/crosscheck/main/docs/panel-icon.svg
+      # Custom UI rather than UI Kit: the panel has to survive any issue-view width, and a
+      # 99 KB bundle a judge can read is a better answer than a 2 MB framework bundle.
+      # The platform invokes the declared resolver when the module loads; the panel also
+      # calls it over the bridge after an action, so both paths share one entry point.
+      resource: panel
+      resolver:
+        function: panelResolver
+
   action:
     - key: audit-work-item
       name: Audit a work item
@@ -97,10 +111,14 @@ modules:
       handler: index.auditMyWork
     - key: postFindingComment
       handler: index.postFindingComment
+    - key: panelResolver
+      handler: index.panelResolver
 
 resources:
   - key: agent-prompt
     path: prompts
+  - key: panel
+    path: src/frontend/static
 
 permissions:
   scopes:

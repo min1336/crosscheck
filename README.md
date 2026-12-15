@@ -13,10 +13,16 @@ predict what the app will say.
 
 ```
 $ node --test tests/*.test.js
-# tests 104
-# pass 104
+# tests 120
+# pass 120
 # fail 0
 ```
+
+It is deployed and installed on a live Jira site, and this was not taken on faith: the
+panel below is a screenshot of the real thing, finding a real contradiction in a real work
+item, then writing the finding back as a comment that a second audit refuses to repeat.
+
+![Crosscheck issue panel on a live Jira site](docs/live-panel-crop.png)
 
 ---
 
@@ -59,6 +65,7 @@ change behaviour; twelve get ignored.
 
 | Surface | What it is for |
 | --- | --- |
+| **Issue panel** (`Crosscheck`) | The audit, inside the issue view next to the status field it is about — no chat box in between. Custom UI, 99 KB. |
 | **Rovo agent** (`Crosscheck Auditor`) | Ask in Rovo Studio or Jira: *"What contradicts itself in my open work?"* |
 | **Rovo skill** (`crosscheck-auditor`) | The audit procedure, packaged so other Rovo agents can invoke it as a tool |
 | **Rovo MCP** (`Crosscheck MCP`) | The same actions as MCP tools, including the one write tool, for Rovo Studio custom agents and third-party clients such as Claude Code |
@@ -73,7 +80,7 @@ judgement, without the app's UI.
 three renderers — about 700 lines with no dependency on Forge, on an LLM, or on the
 network. That gives three properties that matter to a reviewer:
 
-1. **It is testable without a tenant.** 104 tests run on `node --test` with no
+1. **It is testable without a tenant.** 120 tests run on `node --test` with no
    `node_modules`, no credentials and no network. Every rule has a firing case and a
    quiet case.
 2. **It is reproducible.** A finding's identity is a fingerprint over the rule, the item,
@@ -101,8 +108,12 @@ Then in the developer console (`developer.atlassian.com/console/myapps`) → Dis
 **Sharing**, which produces the installation link a judge uses. `forge install` has no
 `--distribution` flag; sharing is a console action.
 
-Then open **Rovo → Agents → Crosscheck Auditor**, or call the MCP tools from a client.
-Full step-by-step, including the judge installation link: `RUNBOOK.ko.md`.
+Then open the **Crosscheck** panel from the issue view (앱 작업 보기 → Crosscheck), or open
+**Rovo → Agents → Crosscheck Auditor**, or call the MCP tools from a client.
+
+The app is already deployed for judging: the installation link is in `SUBMISSION.md`, and
+`RUNBOOK.ko.md` records exactly what was done, in order, including the two places where the
+platform disagreed with its own documentation.
 
 ### Scopes
 
@@ -114,7 +125,7 @@ absence as a warning rather than concluding an item is clean.
 ## Verify it yourself
 
 ```bash
-npm test                        # 104 unit tests, no dependencies
+npm test                        # 120 unit tests, no dependencies
 python3 tools/lint_manifest.py  # manifest rules that forge lint enforces, offline
 python3 tools/selftest.py       # proves the linter rejects 9 broken manifests
 ```
@@ -142,7 +153,9 @@ src/index.js                      three Forge handlers, built around injected cl
 src/queries.js                    the GraphQL documents, with field choices explained
 prompts/agent.md                  the Rovo agent's instructions
 skills/crosscheck-auditor/        SKILL.md for Rovo and for third-party MCP clients
-tests/                            104 tests
+src/frontend/static/              the issue panel (Custom UI, bundled by esbuild)
+src/resolvers/panel.js            the panel's resolver: audit, or post through the same write path
+tests/                            120 tests
 tools/                            manifest linter and its selftest
 docs/architecture.md              why the pieces are shaped this way
 SUBMISSION.md                     the Devpost submission text

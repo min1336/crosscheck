@@ -30,19 +30,24 @@ ticket.
   `rovo:skill`)
 - **Best app with Atlassian MCP** (uses `rovo:mcp`; ships an open-source `SKILL.md`)
 - **Best apps with Teamwork Graph integration** (consumes the Teamwork Graph API across
-  seven object types)
-- **Best Marketplace published app** (marketplace review ticket link)
+  four curated queries and seven object types)
 
-> The rules allow one Grand Prize and one Bonus Prize per submission. This entry is
-> eligible for four bonus pools because eligibility is cheap to satisfy and the pools are
-> judged separately — not because we expect four prizes.
+> The rules allow one Grand Prize and one Bonus Prize per submission. This entry targets
+> three bonus pools because eligibility is cheap to satisfy and the pools are judged
+> separately — not because we expect three prizes. It is deliberately **not** entered for
+> the Marketplace bonus: listing an app on the Marketplace ends console distribution, which
+> would kill the installation link judges need. A bonus worth $1,500 is not worth the
+> access requirement.
 
 ## Links
 
-- Installation link for judges: `<START-SHARING LINK>` (see RUNBOOK.ko.md, step 5)
+- Installation link for judges: https://developer.atlassian.com/console/install/25b92c11-2609-446f-88cd-9c6933d6acff?signature=…&product=jira
+  (full signed URL in `SHARE_LINK.txt`; it installs on any Jira site where the person is an
+  admin, free developer sites included)
 - Demo video (under 5 minutes, public YouTube): `<YOUTUBE URL>`
-- Source: `<GITHUB URL>` (MIT)
-- Marketplace review ticket: `<TICKET URL>` (bonus: Marketplace published app)
+- Source: https://github.com/min1336/crosscheck (MIT)
+- Live reference site the screenshots come from: `aldursjrnf123.atlassian.net` (app v2.5.0,
+  production)
 
 ## How this meets the technology requirement
 
@@ -77,7 +82,7 @@ Atlassian product or platform capability. Crosscheck is a Forge app (`manifest.y
 4. No API keys, no external service, no configuration file. The judgement runs in Forge
    with the caller's own permissions.
 5. To see the rules fire on invented data without a tenant: `node tools/demo.js`, and
-   `npm test` (104 tests, no dependencies).
+   `npm test` (120 tests, no dependencies).
 
 If the Rovo agent is missing after install, the site has Rovo turned off or the app's
 Rovo modules have not propagated yet — the app's actions still work from Rovo Studio and
@@ -111,8 +116,10 @@ what the team claims, and the fact that contradicts it.
 Findings are capped at three in the comment and ranked by severity. Each carries the
 smallest fix: *clear the blocks link*, *close the item*, *set the status honestly*.
 
-Three surfaces over one engine:
+Four surfaces over one engine:
 
+- an **issue panel** — the audit sits in the issue view, next to the status field the finding
+  is about, with the write action one press away
 - a **Rovo agent** — "What contradicts itself in my open work?"
 - a **Rovo skill** — the audit procedure other agents can invoke
 - a **Rovo MCP server** — the same tools, including the write-back, for Rovo Studio custom
@@ -128,7 +135,7 @@ a rule cannot accidentally compare two opinions.
 
 **Rules are pure functions.** `src/core/` has no imports at all — no Forge, no LLM, no
 network, not even `crypto` (findings are fingerprinted with FNV-1a in 12 lines). That is
-what lets 102 tests run with `node --test` and no `node_modules`, and what makes the same
+what lets 120 tests run with `node --test` and no `node_modules`, and what makes the same
 work item produce the same bytes on every run.
 
 **The graph is queried only for connections.** The work item itself comes from Jira REST
@@ -158,6 +165,29 @@ Jira comment, so a marker that claims to be invisible is worse than a small one.
 a tenant rejects the document, the same comment goes to v2 as wiki-markup text. A write
 path that fails silently is worse than no write path.
 
+## It is deployed, and that is where the hard bugs were
+
+The app has been deployed to a live Jira site and driven through the panel: it read a work
+item, queried the graph, reported a real contradiction, posted the finding as a comment with
+its check id, and on the next audit reported *already posted* instead of posting again.
+
+Five defects could only be found that way, and all five are fixed:
+
+- `@forge/api` rejects a plain string path — `requestJira` needs a Route from the `route`
+  tag. The app now builds routes with it and interpolates the key as a value.
+- A Custom UI bridge call arrives wrapped as `{ call: { functionKey, payload }, context }`.
+  Reading `payload.action` off the top level silently turned *post the findings* into
+  *audit again*; the panel resolver now unwraps the call.
+- The graph answers HTTP 200 with `data` **and** `errors[]` when a field is wrong. Ignoring
+  the array turns "the field is gone" into "nothing found"; those errors are now evidence
+  warnings on the report.
+- Atlassian's curated-query page shows `title` on `JiraWorkItem`; the live schema has
+  `summary` and returns `FieldUndefined` for `title`. The code accepts either and the
+  documentation disagreement is now named in `src/queries.js`.
+- An empty graph is not a clean item. On a fresh site the graph has no rows for a while, so
+  a report whose evidence is empty now says *not enough evidence to judge this item* rather
+  than *consistent*.
+
 ## Challenges we ran into
 
 - **A Preview API with two names for the same field.** The first live query returned an
@@ -179,7 +209,7 @@ path that fails silently is worse than no write path.
 
 ## Accomplishments we are proud of
 
-- **104 tests, zero dependencies, zero network.** `npm test` works on a clean checkout.
+- **120 tests, zero dependencies, zero network.** `npm test` works on a clean checkout.
 - **A manifest linter with negative tests.** `tools/lint_manifest.py` checks the rules
   that actually break deployments (action→function wiring, export names, `app.rovo`
   limits, graph scope shape, `SKILL.md` frontmatter). `tools/selftest.py` proves it

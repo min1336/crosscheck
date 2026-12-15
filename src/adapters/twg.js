@@ -75,11 +75,25 @@ export function createTwgClient(requestTeamworkGraph) {
     throw new TypeError('createTwgClient needs a request function');
   }
 
+  /** Field-level complaints from the graph, kept so the audit can report them.
+   *
+   * A GraphQL response can carry HTTP 200, partial `data` AND an `errors[]` array — a field
+   * this Preview schema renamed, for example. Throwing would lose the rows that did come
+   * back; ignoring the array would turn "we asked for a field that no longer exists" into
+   * "nothing found", which is the failure this app exists to prevent. So they are recorded
+   * and surfaced as evidence warnings.
+   */
+  const notes = [];
+
   async function query(operation, document, variables) {
     const result = await normalizeGraphResponse(await requestTeamworkGraph(document, variables));
     const errors = graphErrors(result);
     if (errors.length > 0 && !result?.data) {
       throw new GraphError(errors[0]?.message ?? 'graph query failed', { operation, errors });
+    }
+    for (const err of errors) {
+      const message = String(err?.message ?? err).slice(0, 200);
+      if (!notes.includes(`${operation}: ${message}`)) notes.push(`${operation}: ${message}`);
     }
     return result;
   }
@@ -98,6 +112,9 @@ export function createTwgClient(requestTeamworkGraph) {
   }
 
   return {
+    /** Everything the graph complained about while answering, for the report's warnings. */
+    notes,
+
     /** Work items that block this one. `missing` nodes are kept: a dead link is a finding. */
     async fetchBlockedBy(ari) {
       const kinds = ['BLOCKED_BY'];

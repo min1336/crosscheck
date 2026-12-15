@@ -96,7 +96,7 @@ have failed to resolve the module. Fixed: `"@forge/api": "^8.6.0"` in `dependenc
 (8.6.0 is the current published version, checked against the npm registry).
 
 ### A-7 · The "tests" story could have been a house of cards ⚠️ accepted risk
-104 tests pass, but they test **the code's behaviour against my model of the API**, not
+120 tests pass, but they test **the code's behaviour against my model of the API**, not
 against a live tenant. If Atlassian's `jiraWorkItemHierarchy` returns a different node
 shape than the reference documents, findings go quiet rather than wrong — which is the safe
 direction, but it is not proof.
@@ -137,7 +137,7 @@ it on the implementation depth below.
 | Probe | Result |
 | --- | --- |
 | "Is the core really dependency-free?" | `src/core/*.js` has zero `import` statements. Verified by reading; no bundler tricks. |
-| "Do the tests run without installing anything?" | `node --test tests/*.test.js` → 102 pass with no `node_modules`. |
+| "Do the tests run without installing anything?" | `node --test tests/*.test.js` → 120 pass with no `node_modules`. |
 | "Is the LLM doing the judgement?" | No. Six pure functions; the model routes and phrases. `src/core/` cannot reach a network. |
 | "What happens when the graph returns nothing?" | Empty results are distinguished from failures: a rejected fetch becomes `report.warnings`, and the agent prompt forbids calling an item clean when a warning is present. |
 | "What if a Preview field moves?" | `summary`/`title` both accepted; the goals query falls back to an identity-only query on a schema error. |
@@ -162,7 +162,28 @@ it on the implementation depth below.
 
 ---
 
-## 6. What I could not fix, and why
+## 6. What only a live tenant could reveal (added 15 December 2026)
+
+The first version of this review said the biggest risk was that the tests proved the code
+against *my model* of the API rather than the API. That risk was real and it cost five
+defects, every one of them invisible to a green test suite:
+
+| Defect found live | What it would have done to a judge |
+| --- | --- |
+| `requestJira` refused a plain string path (needs a `route` Route) | Panel and write-back die on first use — the app looks broken |
+| Custom UI bridge wraps the call as `{ call: { functionKey, payload } }` | "Post findings" silently ran an audit instead: a button that does nothing |
+| The graph returns 200 with `data` **and** `errors[]` for a bad field | "The field moved" reads as "nothing found": the exact failure the app claims to prevent |
+| Docs say `JiraWorkItem.title`; the schema has `summary` (FieldUndefined) | Every hierarchy query empty — `blocked_by_shipped` never fires |
+| Teamwork Graph is empty on a fresh site for a while | "No contradictions" on an item nobody could read |
+
+All five are fixed, and each fix has a test that names the failure: routing is injected,
+the resolver unwraps the bridge call, field errors become evidence warnings, the normaliser
+accepts either title field, and an empty graph produces `evidence: 'empty'` with a warning
+instead of a clean verdict. The lesson is the one this entry is built on: a tool that
+reports its own uncertainty survives a new environment; a tool that reports confidence does
+not.
+
+## 7. What I could not fix, and why
 
 1. **Deployment status is not read.** `ExternalDeployment`'s fields are absent from the
    published reference. Guessing them risks a query that errors wholesale, which would take
@@ -174,14 +195,15 @@ it on the implementation depth below.
    `src/core/model.js` that anyone can read in ten seconds.
 3. **`owner_mismatch` matches tokens, not identities.** Two people named Sara would confuse
    it. Identity matching needs account IDs, which free text does not carry.
-4. **Nothing has been deployed.** `forge deploy` needs an Atlassian account and organisation
-   consent for the graph scopes. That step is the entrant's, and until it runs, "it works"
-   means "it works under test". The runbook is written so that step is 15 minutes, not a
-   discovery.
+
+Deployment, which an earlier draft listed here, is no longer outstanding: the app runs in
+production on a live site, is installed, and has a judge installation link. What remains
+outside the code is the video, the Devpost entry and keeping that link alive through
+judging.
 
 ---
 
-## 7. Verdict
+## 8. Verdict
 
 The entry is not disqualified and is not a wrapper. Its weakest point is differentiation
 in a crowded space; its strongest is that the judgement is code, is tested, and declines to

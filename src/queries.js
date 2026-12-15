@@ -6,6 +6,11 @@
  * comments, artefacts, goals. That split is what the graph is for, and it keeps
  * the app working when a Preview-era graph field is renamed.
  *
+ * `summary` is the field that actually exists on JiraWorkItem in this schema, even though
+ * the curated-query page's example selects `title`: on a live tenant the `title` selection
+ * comes back as FieldUndefined, which the adapter now reports instead of hiding. The
+ * normaliser still accepts either name, so a future rename costs one line.
+ *
  * Only fields confirmed in the object-type reference are selected. Deployment
  * status is deliberately not selected (its field names are not in the reference),
  * so the shipped-work signal rests on `ExternalPullRequest.status = MERGED`,

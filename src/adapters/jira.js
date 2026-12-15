@@ -12,6 +12,11 @@
 const API_V3 = '/rest/api/3';
 const API_V2 = '/rest/api/2';
 
+/** The default route builder: concatenates the template and its values. */
+function identityRoute(strings, ...values) {
+  return strings.reduce((acc, part, i) => acc + part + (i < values.length ? String(values[i]) : ''), '');
+}
+
 export class JiraError extends Error {
   constructor(message, { status, body, operation } = {}) {
     super(message);
@@ -30,8 +35,15 @@ function userAri(accountId) {
   return `ari:cloud:identity::user/${accountId}`;
 }
 
-/** Build a Jira client around an injected request function. */
-export function createJiraClient(requestJira) {
+/** Build a Jira client around an injected request function.
+ *
+ * `route` is injected too: newer Forge runtimes refuse a plain string and insist on a
+ * Route built with the `route` tagged template (the error is "You must create your route
+ * using the 'route' export from '@forge/api'"). The default here is an identity tag so
+ * tests and the pure code paths stay free of the Forge runtime, while production passes the
+ * real tag and gets its interpolation encoding.
+ */
+export function createJiraClient(requestJira, { route = identityRoute } = {}) {
   if (typeof requestJira !== 'function') {
     throw new TypeError('createJiraClient needs a request function');
   }
@@ -63,9 +75,7 @@ export function createJiraClient(requestJira) {
           operation: 'getIssue'
         });
       }
-      const issue = await call(
-        `${API_V3}/issue/${encodeURIComponent(key)}?fields=summary,description,status,assignee,reporter,duedate,resolutiondate,created,issuetype`
-      );
+      const issue = await call(route`/rest/api/3/issue/${key}`);
       const f = issue?.fields ?? {};
       const status = f.status ?? {};
       const category = status.statusCategory ?? {};
@@ -87,7 +97,7 @@ export function createJiraClient(requestJira) {
 
     /** The current user, as an identity ARI for `assigned work` queries. */
     async getCurrentUserAri() {
-      const me = await call(`${API_V3}/myself`);
+      const me = await call(route`/rest/api/3/myself`);
       return me?.accountId ? userAri(me.accountId) : null;
     },
 
@@ -96,7 +106,7 @@ export function createJiraClient(requestJira) {
      * to v2, which still renders wiki markup.
      */
     async addComment(key, { adf, text }) {
-      const path = `${API_V3}/issue/${encodeURIComponent(key)}/comment`;
+      const path = route`/rest/api/3/issue/${key}/comment`;
       const res = await requestJira(path, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -106,7 +116,7 @@ export function createJiraClient(requestJira) {
         const body = await res.json().catch(() => null);
         return { ok: true, via: 'adf', id: body?.id ?? null };
       }
-      const v2 = await requestJira(`${API_V2}/issue/${encodeURIComponent(key)}/comment`, {
+      const v2 = await requestJira(route`/rest/api/2/issue/${key}/comment`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ body: text })
