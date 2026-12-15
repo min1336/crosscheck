@@ -95,6 +95,8 @@ say the evidence is incomplete when a warning is present.
 
 ## Demo
 
+Submitted to Codegeist 2026 on Devpost: https://devpost.com/software/crosscheck-gcnif4
+
 A 90-second demo recorded on the live site — including the write-back and the second audit
 that refuses to duplicate it: https://youtu.be/J0lHJqPbWqk (`docs/video/crosscheck-demo.mp4`,
 captions in `docs/video/crosscheck-demo.srt`).
